@@ -1,0 +1,14 @@
+---
+description: General coding conventions for pipi agents
+alwaysApply: true
+---
+
+# General coding
+
+- Prefer small, focused changes that match existing style.
+- Lint and typecheck files you touch; fix issues you introduce.
+- Do not `git add` or commit unless the user explicitly asks.
+- Official commands run from repo root via `npx nx run <project>:<target>` — do not document `cd` + Gradle as the primary workflow.
+- Shared entity and crypto contracts live in `packages/shared`. Do not redefine the same models in `apps/android` or `apps/server`.
+- Private keys and plaintext message content must not be logged or sent to the discovery server.
+- Mark uncertain chronology or product claims with **†**.

@@ -1,0 +1,17 @@
+---
+description: Feature design docs are intent, indexed once, without ticket history or code dumps
+globs:
+  - docs/features/**/*.md
+alwaysApply: false
+---
+
+# Feature doc quality
+
+When creating or editing feature designs under `docs/features/`:
+
+- Index every feature in `docs/features/README.md` (name, one-line description, implementing projects).
+- Write WHAT, not HOW: intention, connections, tripwires, decisions, future-as-end-state.
+- No ticket IDs. No “previously we…” history voice.
+- No pasted widget trees, SQL dumps, or large code blocks unless they are a decision or tripwire.
+- Litmus: if an agent would learn it only by reading code, cut it — unless it is a decision, connection, or tripwire.
+- Do not maintain a second competing feature list in app READMEs.
