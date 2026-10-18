@@ -32,7 +32,7 @@ fun ChatsScreenContent(
             ListRow(
                 username = row.username,
                 available = row.available,
-                onReturnToChat = {},
+                onMessageUser = {},
             )
         }
         item(key = "logs-header") {

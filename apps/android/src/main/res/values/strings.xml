@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">pipi</string>
+    <string name="communication_channel_name">Communication</string>
+    <string name="communication_channel_description">Keeps discovery and messaging active in the background</string>
+    <string name="communication_notification_title">pipi is online</string>
+    <string name="communication_notification_text">Discovery and messaging stay active</string>
 </resources>

@@ -10,6 +10,7 @@ Secure P2P messaging on Android. Device install is the identity. A Ktor discover
 | `apps/server` | Ktor discovery server (not a message relay) |
 | `packages/shared` | Shared Kotlin entities and encryption contracts |
 | `docs/features/` | **WHAT** — feature intent (canonical index) |
+| `docs/style/` | **WHAT** — UI / form conventions |
 | `.cursor/rules/` | **HOW** — globbed conventions |
 | `.claude/skills/` | Procedures (add only when workflows repeat) |
 
@@ -19,6 +20,8 @@ Feature index: [docs/features/README.md](docs/features/README.md)
 
 Start with [encryption](docs/features/encryption/encryption-feature-design.md). Discovery is outlined in [discovery](docs/features/discovery/discovery-feature-design.md).
 
+UI style: [docs/style/README.md](docs/style/README.md) (input fields and shared controls).
+
 ## HOW
 
 - Behavioral rules: `.cursor/rules/behavioral/`
@@ -26,20 +29,20 @@ Start with [encryption](docs/features/encryption/encryption-feature-design.md). 
 
 ## Commands (root only)
 
-Use Nx (`./nx` or `npx nx`). Do not `cd` into a module and run Gradle as the documented workflow. Gradle project names keep the leading colon.
+Use Gradle (`./gradlew`). Do not `cd` into a module and invoke Gradle there. Project paths keep the leading colon.
 
 ```text
-./nx show projects
-./nx show project :android
-./nx run :android:assembleDebug
-./nx run :android:testDebugUnitTest
-./nx run :server:run
-./nx run :server:test
-./nx run :shared:test
-./nx run-many -t test
+./gradlew projects
+./gradlew :android:tasks
+./gradlew :android:assembleDebug
+./gradlew :android:testDebugUnitTest
+./gradlew :server:run
+./gradlew :server:test
+./gradlew :shared:test
+./gradlew :shared:test :server:test :android:testDebugUnitTest
 ```
 
-Inspect targets with `./nx show project :<name>` if a task is missing.
+Inspect tasks with `./gradlew :<name>:tasks` if a task is missing.
 
 ## SSOT
 
@@ -49,4 +52,4 @@ Inspect targets with `./nx show project :<name>` if a task is missing.
 
 ## JDK
 
-Run Gradle/Nx with **JDK 17**. Newer JDKs (e.g. 25) may fail parsing `*.gradle.kts`.
+Run Gradle with **JDK 17**. Newer JDKs (e.g. 25) may fail parsing `*.gradle.kts`.

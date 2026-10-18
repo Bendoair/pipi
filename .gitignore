@@ -5,13 +5,7 @@ build/
 *.iml
 local.properties
 node_modules/
-.nx/cache/
-.nx/workspace-data/
 dist/
 *.apk
 *.aab
 .DS_Store
-
-.nx/installation
-.nx/self-healing
-.nx/migrate-runs

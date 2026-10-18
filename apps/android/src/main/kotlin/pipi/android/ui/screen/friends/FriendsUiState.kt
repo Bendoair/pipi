@@ -23,6 +23,7 @@ data class FriendsUiState(
     val discoverQuery: String = "",
     val friends: List<FriendRow> = emptyList(),
     val discover: List<DiscoverRow> = emptyList(),
-    val showDirectAddDialog: Boolean = false,
-    val directAddUsername: String = "",
+    val directAddToken: String = "",
+    val directAddError: String? = null,
+    val isRefreshing: Boolean = false,
 )

@@ -1,5 +1,10 @@
 package pipi.android.ui.common
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,18 +26,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import pipi.android.ui.theme.PipiTertiary
 
 private val AvailableGreen = Color(0xFF22C55E)
 private val UnavailableRed = Color(0xFFEF4444)
 
 @Composable
 fun PipiStatusBar(
-    state: StatusBarUiState = StatusBarMock.state,
+    state: StatusBarUiState,
     modifier: Modifier = Modifier,
 ) {
     Surface(
@@ -53,18 +62,35 @@ fun PipiStatusBar(
             ) {
                 StatusMetric(
                     label = "Status",
-                    value = state.userStatus,
+                    value = when {
+                        state.connecting -> "Connecting"
+                        else -> state.userStatus
+                    },
                     leading = {
-                        AvailabilityGem(available = state.userAvailable)
+                        AvailabilityGem(
+                            available = state.userAvailable,
+                            connecting = state.connecting,
+                        )
                     },
                 )
                 StatusMetric(
                     label = "Server",
-                    value = "${state.serverPingMs} ms",
+                    value = if (state.connecting) "…" else "${state.serverPingMs} ms",
                 )
                 StatusMetric(
                     label = "Active chats",
                     value = state.activeChatsCount.toString(),
+                )
+            }
+            if (state.sectionLabel.isNotEmpty()) {
+                Text(
+                    text = state.sectionLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    textAlign = TextAlign.Center,
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -109,12 +135,33 @@ private fun StatusMetric(
 @Composable
 private fun AvailabilityGem(
     available: Boolean,
+    connecting: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val rotation = if (connecting) {
+        val transition = rememberInfiniteTransition(label = "heartbeat-gem")
+        val angle by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 900, easing = LinearEasing),
+            ),
+            label = "gem-rotation",
+        )
+        angle
+    } else {
+        0f
+    }
+    val color = when {
+        connecting -> PipiTertiary
+        available -> AvailableGreen
+        else -> UnavailableRed
+    }
     Box(
         modifier = modifier
             .size(10.dp)
+            .graphicsLayer { rotationZ = rotation }
             .clip(MaterialShapes.Gem.toShape())
-            .background(if (available) AvailableGreen else UnavailableRed),
+            .background(color),
     )
 }

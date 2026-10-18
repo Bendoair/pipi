@@ -17,16 +17,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import pipi.android.PipiApplication
+import pipi.android.discovery.PresenceHealth
+import pipi.android.ui.PipiViewModelFactory
 import pipi.android.ui.common.PipiStatusBar
-import pipi.android.ui.common.StatusBarMock
+import pipi.android.ui.common.StatusBarUiState
 import pipi.android.ui.screen.chats.ChatsScreen
 import pipi.android.ui.screen.chats.ChatsViewModel
+import pipi.android.ui.screen.chats.ChatsMock
 import pipi.android.ui.screen.friends.FriendsScreen
 import pipi.android.ui.screen.friends.FriendsViewModel
 import pipi.android.ui.screen.settings.SettingsScreen
@@ -34,9 +40,17 @@ import pipi.android.ui.screen.settings.SettingsViewModel
 
 @Composable
 fun PipiNavHost() {
+    val context = LocalContext.current
+    val container = (context.applicationContext as PipiApplication).container
+    val factory = PipiViewModelFactory(container)
+    val health by container.presenceSession.health.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val sectionLabel = PipiDestination.entries
+        .firstOrNull { it.route == currentRoute }
+        ?.label
+        .orEmpty()
     val colorScheme = MaterialTheme.colorScheme
     val navItemColors = NavigationBarItemDefaults.colors(
         selectedIconColor = colorScheme.primary,
@@ -51,10 +65,9 @@ fun PipiNavHost() {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = colorScheme.background,
-        // Top and bottom bars own their system insets; content only needs horizontal safe drawing.
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         topBar = {
-            PipiStatusBar(state = StatusBarMock.state)
+            PipiStatusBar(state = health.toStatusBarState(sectionLabel = sectionLabel))
         },
         bottomBar = {
             NavigationBar(
@@ -98,13 +111,23 @@ fun PipiNavHost() {
                 ChatsScreen(viewModel = viewModel)
             }
             composable(PipiDestination.Friends.route) {
-                val viewModel: FriendsViewModel = viewModel()
+                val viewModel: FriendsViewModel = viewModel(factory = factory)
                 FriendsScreen(viewModel = viewModel)
             }
             composable(PipiDestination.Settings.route) {
-                val viewModel: SettingsViewModel = viewModel()
+                val viewModel: SettingsViewModel = viewModel(factory = factory)
                 SettingsScreen(viewModel = viewModel)
             }
         }
     }
 }
+
+private fun PresenceHealth.toStatusBarState(sectionLabel: String): StatusBarUiState =
+    StatusBarUiState(
+        userStatus = if (online) "Online" else "Offline",
+        userAvailable = online,
+        connecting = connecting,
+        serverPingMs = lastPingMs ?: 0,
+        activeChatsCount = ChatsMock.state.active.size,
+        sectionLabel = sectionLabel,
+    )

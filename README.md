@@ -20,16 +20,15 @@ Agent map: [AGENTS.md](AGENTS.md). Process reference: [GUIDE.md](GUIDE.md).
 
 ## Commands (repo root only)
 
-Nx + `@nx/gradle` infer Gradle tasks. Project names include the Gradle colon prefix.
+Gradle project paths include the leading colon.
 
 ```text
-./nx show projects
-./nx show project :android
-./nx run :android:assembleDebug
-./nx run :server:run
-./nx run :server:test
-./nx run :shared:test
-./nx run-many -t test
+./gradlew projects
+./gradlew :android:tasks
+./gradlew :android:assembleDebug
+./gradlew :android:testDebugUnitTest
+./gradlew :server:run
+./gradlew :server:test
+./gradlew :shared:test
+./gradlew :shared:test :server:test :android:testDebugUnitTest
 ```
-
-`npx nx …` works the same once Nx is available.

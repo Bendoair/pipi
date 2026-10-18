@@ -2,7 +2,6 @@ plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
     application
-    id("io.ktor.plugin")
 }
 
 group = "pipi"
@@ -23,6 +22,10 @@ kotlin {
 }
 
 dependencies {
+    val ktor = platform("io.ktor:ktor-bom:3.0.3")
+    implementation(ktor)
+    testImplementation(ktor)
+
     implementation(project(":shared"))
     implementation("io.ktor:ktor-server-core")
     implementation("io.ktor:ktor-server-cio")

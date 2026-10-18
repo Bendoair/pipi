@@ -35,6 +35,14 @@ class KeystoreEncryptionService(
         throw UnsupportedOperationException("Payload decryption lands with the messaging slice")
     }
 
+    /** Removes the install identity from Keystore. Next [ensureDeviceIdentity] creates a new keypair. */
+    fun wipeDeviceIdentity() {
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            keyStore.deleteEntry(KEY_ALIAS)
+        }
+    }
+
     private fun generateKeyPair() {
         val generator = KeyPairGenerator.getInstance(
             KeyProperties.KEY_ALGORITHM_EC,
