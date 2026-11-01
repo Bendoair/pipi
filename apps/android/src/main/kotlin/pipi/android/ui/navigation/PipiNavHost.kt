@@ -1,11 +1,12 @@
 package pipi.android.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -21,18 +22,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import pipi.android.PipiApplication
 import pipi.android.discovery.PresenceHealth
 import pipi.android.ui.PipiViewModelFactory
 import pipi.android.ui.common.PipiStatusBar
 import pipi.android.ui.common.StatusBarUiState
+import pipi.android.ui.screen.chat.ChatMode
+import pipi.android.ui.screen.chat.ChatScreen
+import pipi.android.ui.screen.chat.ChatViewModel
+import pipi.android.ui.screen.chats.ChatsMock
 import pipi.android.ui.screen.chats.ChatsScreen
 import pipi.android.ui.screen.chats.ChatsViewModel
-import pipi.android.ui.screen.chats.ChatsMock
 import pipi.android.ui.screen.friends.FriendsScreen
 import pipi.android.ui.screen.friends.FriendsViewModel
 import pipi.android.ui.screen.settings.SettingsScreen
@@ -47,6 +53,7 @@ fun PipiNavHost() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val isChatRoute = currentRoute?.startsWith("chat/") == true
     val sectionLabel = PipiDestination.entries
         .firstOrNull { it.route == currentRoute }
         ?.label
@@ -67,34 +74,38 @@ fun PipiNavHost() {
         containerColor = colorScheme.background,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         topBar = {
-            PipiStatusBar(state = health.toStatusBarState(sectionLabel = sectionLabel))
+            if (!isChatRoute) {
+                PipiStatusBar(state = health.toStatusBarState(sectionLabel = sectionLabel))
+            }
         },
         bottomBar = {
-            NavigationBar(
-                containerColor = colorScheme.background,
-                windowInsets = NavigationBarDefaults.windowInsets,
-            ) {
-                PipiDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentRoute == destination.route,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (!isChatRoute) {
+                NavigationBar(
+                    containerColor = colorScheme.background,
+                    windowInsets = NavigationBarDefaults.windowInsets,
+                ) {
+                    PipiDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = destination.label,
-                            )
-                        },
-                        label = { Text(destination.label) },
-                        colors = navItemColors,
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = destination.label,
+                                )
+                            },
+                            label = { Text(destination.label) },
+                            colors = navItemColors,
+                        )
+                    }
                 }
             }
         },
@@ -108,7 +119,19 @@ fun PipiNavHost() {
         ) {
             composable(PipiDestination.Chats.route) {
                 val viewModel: ChatsViewModel = viewModel()
-                ChatsScreen(viewModel = viewModel)
+                ChatsScreen(
+                    viewModel = viewModel,
+                    onOpenChat = { peerId, username ->
+                        navController.navigate(
+                            ChatRoute.build(peerId, ChatMode.Active, username),
+                        )
+                    },
+                    onOpenLogs = { peerId, username ->
+                        navController.navigate(
+                            ChatRoute.build(peerId, ChatMode.Logs, username),
+                        )
+                    },
+                )
             }
             composable(PipiDestination.Friends.route) {
                 val viewModel: FriendsViewModel = viewModel(factory = factory)
@@ -117,6 +140,33 @@ fun PipiNavHost() {
             composable(PipiDestination.Settings.route) {
                 val viewModel: SettingsViewModel = viewModel(factory = factory)
                 SettingsScreen(viewModel = viewModel)
+            }
+            composable(
+                route = ChatRoute.PATTERN,
+                arguments = listOf(
+                    navArgument(ChatRoute.PEER_ID) { type = NavType.StringType },
+                    navArgument(ChatRoute.MODE) { type = NavType.StringType },
+                    navArgument(ChatRoute.USERNAME) {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                ),
+            ) { entry ->
+                val peerId = Uri.decode(entry.arguments?.getString(ChatRoute.PEER_ID).orEmpty())
+                val mode = ChatRoute.parseMode(entry.arguments?.getString(ChatRoute.MODE))
+                val username = Uri.decode(entry.arguments?.getString(ChatRoute.USERNAME).orEmpty())
+                val viewModel: ChatViewModel = viewModel(
+                    factory = ChatViewModel.factory(
+                        chatStore = container.chatStore,
+                        peerId = peerId,
+                        mode = mode,
+                        username = username,
+                    ),
+                )
+                ChatScreen(
+                    viewModel = viewModel,
+                    onBack = { navController.popBackStack() },
+                )
             }
         }
     }

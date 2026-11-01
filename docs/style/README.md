@@ -1,7 +1,7 @@
 # Style
 
-UI conventions for the Android client (visual HOW for forms and shared controls).
+UI conventions for the Android client (visual HOW: look + forms and shared controls).
 
 | Doc | Description |
 | --- | --- |
-| [ui-style-design](ui-style-design.md) | Form controls and shared Compose field rules |
+| [ui-style-design](ui-style-design.md) | Pitch-black / bright-accent look, minimal chrome, and shared Compose field rules |

@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import pipi.android.chat.ChatStore
 import pipi.android.crypto.KeystoreEncryptionService
 
 class AppContainer(context: Context) {
@@ -13,6 +14,7 @@ class AppContainer(context: Context) {
 
     val settingsStore = SettingsStore(appContext)
     val friendsStore = FriendsStore(appContext)
+    val chatStore = ChatStore()
     val encryptionService = KeystoreEncryptionService(appContext)
     val identity = encryptionService.ensureDeviceIdentity()
 

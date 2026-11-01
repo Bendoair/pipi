@@ -18,7 +18,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         maybeRequestNotificationPermission()
-        PipiCommunicationService.start(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -28,6 +27,13 @@ class MainActivity : ComponentActivity() {
                 PipiNavHost()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Minimizing only hits onPause/onStop; returning here restarts the service
+        // if the user stopped it from the notification while backgrounded.
+        PipiCommunicationService.ensureStarted(this)
     }
 
     private fun maybeRequestNotificationPermission() {

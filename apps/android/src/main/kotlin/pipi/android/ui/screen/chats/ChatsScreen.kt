@@ -13,15 +13,24 @@ import pipi.android.ui.common.SectionHeader
 @Composable
 fun ChatsScreen(
     viewModel: ChatsViewModel,
+    onOpenChat: (peerId: String, username: String) -> Unit,
+    onOpenLogs: (peerId: String, username: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    ChatsScreenContent(uiState = uiState, modifier = modifier)
+    ChatsScreenContent(
+        uiState = uiState,
+        onOpenChat = onOpenChat,
+        onOpenLogs = onOpenLogs,
+        modifier = modifier,
+    )
 }
 
 @Composable
 fun ChatsScreenContent(
     uiState: ChatsUiState,
+    onOpenChat: (peerId: String, username: String) -> Unit,
+    onOpenLogs: (peerId: String, username: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier = modifier.fillMaxSize()) {
@@ -32,7 +41,7 @@ fun ChatsScreenContent(
             ListRow(
                 username = row.username,
                 available = row.available,
-                onMessageUser = {},
+                onMessageUser = { onOpenChat(row.id, row.username) },
             )
         }
         item(key = "logs-header") {
@@ -42,7 +51,7 @@ fun ChatsScreenContent(
             ListRow(
                 username = row.username,
                 available = row.available,
-                onSeeLogs = {},
+                onSeeLogs = { onOpenLogs(row.id, row.username) },
             )
         }
     }
