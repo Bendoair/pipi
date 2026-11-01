@@ -35,4 +35,4 @@ Peers find each other through a Ktor discovery server so they can open a **direc
 
 - Stable peer addressing and reconnect after network changes.
 - Public directory of discoverable peers.
-- NAT traversal and the QUIC stack for the direct channel. †
+- NAT traversal / hole punching so peers behind cellular NATs can meet without a relay (QUIC migration is not hole punching). †

@@ -5,14 +5,15 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import pipi.shared.crypto.CipherPayload
 import pipi.shared.crypto.DeviceIdentity
+import pipi.shared.crypto.Ecies
 import pipi.shared.crypto.EncryptionService
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.spec.ECGenParameterSpec
 
 /**
- * Keystore-backed [EncryptionService]. Payload encrypt/decrypt algorithms are fixed in a later slice;
- * this stub owns identity ensure-or-generate on launch.
+ * Keystore-backed [EncryptionService]. Identity is a single EC P-256 keypair created
+ * once per install; payload encrypt/decrypt is [Ecies] (ephemeral ECDH + AES-GCM).
  */
 class KeystoreEncryptionService(
     @Suppress("unused") private val context: Context,
@@ -27,12 +28,14 @@ class KeystoreEncryptionService(
         return DeviceIdentity(publicKey = publicKey, privateKeyHandle = KEY_ALIAS)
     }
 
-    override fun encrypt(plaintext: ByteArray, recipientPublicKey: ByteArray): CipherPayload {
-        throw UnsupportedOperationException("Payload encryption lands with the messaging slice")
-    }
+    override fun encrypt(plaintext: ByteArray, recipientPublicKey: ByteArray): CipherPayload =
+        Ecies.encrypt(plaintext, recipientPublicKey)
 
     override fun decrypt(payload: CipherPayload): ByteArray {
-        throw UnsupportedOperationException("Payload decryption lands with the messaging slice")
+        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+        val entry = keyStore.getEntry(KEY_ALIAS, null) as? KeyStore.PrivateKeyEntry
+            ?: error("Device identity missing; call ensureDeviceIdentity first")
+        return Ecies.decrypt(payload, entry.privateKey)
     }
 
     /** Removes the install identity from Keystore. Next [ensureDeviceIdentity] creates a new keypair. */
@@ -48,12 +51,17 @@ class KeystoreEncryptionService(
             KeyProperties.KEY_ALGORITHM_EC,
             ANDROID_KEYSTORE,
         )
+        // SIGN|VERIFY alongside AGREE_KEY: required digests for signing, and better OEM
+        // compatibility than AGREE_KEY alone (which crashed on some devices at generate).
         val spec = KeyGenParameterSpec.Builder(
             KEY_ALIAS,
-            KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY,
+            KeyProperties.PURPOSE_AGREE_KEY or
+                KeyProperties.PURPOSE_SIGN or
+                KeyProperties.PURPOSE_VERIFY,
         )
-            .setDigests(KeyProperties.DIGEST_SHA256)
             .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+            .setKeySize(256)
+            .setDigests(KeyProperties.DIGEST_SHA256)
             .build()
         generator.initialize(spec)
         generator.generateKeyPair()

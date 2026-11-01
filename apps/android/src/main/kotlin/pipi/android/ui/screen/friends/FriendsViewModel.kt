@@ -84,13 +84,13 @@ class FriendsViewModel(
         }
     }
 
-    fun onMessageUser(userId: String) {
-        // Messaging lands with the P2P slice.
-    }
+    fun usernameFor(userId: String): String =
+        friendsStore.friends.value.firstOrNull { it.publicKey == userId }?.username
+            ?: discoverPeers.firstOrNull { it.publicKey == userId }?.username
+            ?: liveByKey[userId]?.username
+            ?: "friend"
 
-    fun onSeeLogs(userId: String) {
-        // Chat logs land with the messaging slice.
-    }
+    fun isPeerOnline(userId: String): Boolean = liveByKey.containsKey(userId)
 
     fun onAddUser(userId: String) {
         val peer = discoverPeers.firstOrNull { it.publicKey == userId } ?: return

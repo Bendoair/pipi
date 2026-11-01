@@ -18,7 +18,7 @@ import pipi.android.PipiApplication
 import pipi.android.R
 
 /**
- * Long-lived foreground service for discovery presence and future P2P communication.
+ * Long-lived foreground service for discovery presence and P2P QUIC messaging.
  * Keeps the process eligible to stay alive when the UI is not in the foreground.
  */
 class PipiCommunicationService : Service() {
@@ -29,7 +29,9 @@ class PipiCommunicationService : Service() {
         running.set(true)
         ensureChannel()
         startInForeground()
-        (application as PipiApplication).container.presenceSession.start()
+        val container = (application as PipiApplication).container
+        container.presenceSession.start()
+        container.messagingService.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -38,12 +40,16 @@ class PipiCommunicationService : Service() {
             return START_NOT_STICKY
         }
         startInForeground()
-        (application as PipiApplication).container.presenceSession.start()
+        val container = (application as PipiApplication).container
+        container.presenceSession.start()
+        container.messagingService.start()
         return START_STICKY
     }
 
     override fun onDestroy() {
-        (application as PipiApplication).container.presenceSession.stop()
+        val container = (application as PipiApplication).container
+        container.messagingService.stop()
+        container.presenceSession.stop()
         running.set(false)
         super.onDestroy()
     }

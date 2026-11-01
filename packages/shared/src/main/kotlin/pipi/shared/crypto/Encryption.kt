@@ -23,27 +23,34 @@ data class DeviceIdentity(
 
 /**
  * Opaque ciphertext produced by [EncryptionService].
+ * [ephemeralPublicKey] is the sender's ephemeral X.509-encoded EC public key for ECDH.
  */
 data class CipherPayload(
     val nonce: ByteArray,
     val ciphertext: ByteArray,
     val algorithm: String,
+    val ephemeralPublicKey: ByteArray,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is CipherPayload) return false
         return nonce.contentEquals(other.nonce) &&
             ciphertext.contentEquals(other.ciphertext) &&
-            algorithm == other.algorithm
+            algorithm == other.algorithm &&
+            ephemeralPublicKey.contentEquals(other.ephemeralPublicKey)
     }
 
     override fun hashCode(): Int {
         var result = nonce.contentHashCode()
         result = 31 * result + ciphertext.contentHashCode()
         result = 31 * result + algorithm.hashCode()
+        result = 31 * result + ephemeralPublicKey.contentHashCode()
         return result
     }
 }
+
+/** Algorithm id written into [CipherPayload.algorithm]. */
+const val ALGORITHM_ECDH_P256_AES_256_GCM = "ECDH-P256+AES-256-GCM"
 
 /**
  * Sole encrypt/decrypt contract for transit payloads and at-rest message storage.

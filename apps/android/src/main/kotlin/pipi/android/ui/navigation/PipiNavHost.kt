@@ -36,7 +36,6 @@ import pipi.android.ui.common.StatusBarUiState
 import pipi.android.ui.screen.chat.ChatMode
 import pipi.android.ui.screen.chat.ChatScreen
 import pipi.android.ui.screen.chat.ChatViewModel
-import pipi.android.ui.screen.chats.ChatsMock
 import pipi.android.ui.screen.chats.ChatsScreen
 import pipi.android.ui.screen.chats.ChatsViewModel
 import pipi.android.ui.screen.friends.FriendsScreen
@@ -50,6 +49,8 @@ fun PipiNavHost() {
     val container = (context.applicationContext as PipiApplication).container
     val factory = PipiViewModelFactory(container)
     val health by container.presenceSession.health.collectAsStateWithLifecycle()
+    val chatSessions by container.chatStore.sessions.collectAsStateWithLifecycle()
+    val peerLinks by container.messagingService.peers.links.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -75,7 +76,12 @@ fun PipiNavHost() {
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         topBar = {
             if (!isChatRoute) {
-                PipiStatusBar(state = health.toStatusBarState(sectionLabel = sectionLabel))
+                PipiStatusBar(
+                    state = health.toStatusBarState(
+                        sectionLabel = sectionLabel,
+                        activeChatsCount = peerLinks.size,
+                    ),
+                )
             }
         },
         bottomBar = {
@@ -118,7 +124,12 @@ fun PipiNavHost() {
                 .padding(innerPadding),
         ) {
             composable(PipiDestination.Chats.route) {
-                val viewModel: ChatsViewModel = viewModel()
+                val viewModel: ChatsViewModel = viewModel(
+                    factory = ChatsViewModel.factory(
+                        chatStore = container.chatStore,
+                        peers = container.messagingService.peers,
+                    ),
+                )
                 ChatsScreen(
                     viewModel = viewModel,
                     onOpenChat = { peerId, username ->
@@ -135,7 +146,22 @@ fun PipiNavHost() {
             }
             composable(PipiDestination.Friends.route) {
                 val viewModel: FriendsViewModel = viewModel(factory = factory)
-                FriendsScreen(viewModel = viewModel)
+                FriendsScreen(
+                    viewModel = viewModel,
+                    onMessageUser = { userId ->
+                        val username = viewModel.usernameFor(userId)
+                        val mode = if (viewModel.isPeerOnline(userId)) {
+                            ChatMode.Active
+                        } else {
+                            ChatMode.Logs
+                        }
+                        navController.navigate(ChatRoute.build(userId, mode, username))
+                    },
+                    onSeeLogs = { userId ->
+                        val username = viewModel.usernameFor(userId)
+                        navController.navigate(ChatRoute.build(userId, ChatMode.Logs, username))
+                    },
+                )
             }
             composable(PipiDestination.Settings.route) {
                 val viewModel: SettingsViewModel = viewModel(factory = factory)
@@ -155,9 +181,11 @@ fun PipiNavHost() {
                 val peerId = Uri.decode(entry.arguments?.getString(ChatRoute.PEER_ID).orEmpty())
                 val mode = ChatRoute.parseMode(entry.arguments?.getString(ChatRoute.MODE))
                 val username = Uri.decode(entry.arguments?.getString(ChatRoute.USERNAME).orEmpty())
+                    .ifEmpty { chatSessions[peerId]?.username.orEmpty() }
                 val viewModel: ChatViewModel = viewModel(
                     factory = ChatViewModel.factory(
                         chatStore = container.chatStore,
+                        messagingService = container.messagingService,
                         peerId = peerId,
                         mode = mode,
                         username = username,
@@ -172,12 +200,15 @@ fun PipiNavHost() {
     }
 }
 
-private fun PresenceHealth.toStatusBarState(sectionLabel: String): StatusBarUiState =
+private fun PresenceHealth.toStatusBarState(
+    sectionLabel: String,
+    activeChatsCount: Int,
+): StatusBarUiState =
     StatusBarUiState(
         userStatus = if (online) "Online" else "Offline",
         userAvailable = online,
         connecting = connecting,
         serverPingMs = lastPingMs ?: 0,
-        activeChatsCount = ChatsMock.state.active.size,
+        activeChatsCount = activeChatsCount,
         sectionLabel = sectionLabel,
     )

@@ -28,6 +28,8 @@ import pipi.android.ui.common.formatDirectAddPreview
 @Composable
 fun FriendsScreen(
     viewModel: FriendsViewModel,
+    onMessageUser: (String) -> Unit,
+    onSeeLogs: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -38,9 +40,9 @@ fun FriendsScreen(
         onDiscoverQueryChange = viewModel::onDiscoverQueryChange,
         onDirectAddTokenChange = viewModel::onDirectAddTokenChange,
         onDirectAddConfirm = viewModel::onDirectAddConfirm,
-        onMessageUser = viewModel::onMessageUser,
+        onMessageUser = onMessageUser,
         onAddUser = viewModel::onAddUser,
-        onSeeLogs = viewModel::onSeeLogs,
+        onSeeLogs = onSeeLogs,
         modifier = modifier,
     )
 }

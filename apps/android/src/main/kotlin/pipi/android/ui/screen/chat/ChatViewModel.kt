@@ -10,9 +10,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import pipi.android.chat.ChatStore
 import pipi.android.chat.toBubbles
+import pipi.android.p2p.MessagingService
 
 class ChatViewModel(
     private val chatStore: ChatStore,
+    private val messagingService: MessagingService,
     private val peerId: String,
     private val mode: ChatMode,
     username: String,
@@ -28,6 +30,11 @@ class ChatViewModel(
 
     init {
         chatStore.ensureSession(peerId = peerId, username = username)
+        if (mode == ChatMode.Active) {
+            viewModelScope.launch {
+                messagingService.ensureConnected(peerId, username)
+            }
+        }
         viewModelScope.launch {
             chatStore.sessions.collect { sessions ->
                 val session = sessions[peerId]
@@ -50,13 +57,17 @@ class ChatViewModel(
     fun onSend() {
         if (mode != ChatMode.Active) return
         val draft = _uiState.value.draft
-        chatStore.send(peerId = peerId, text = draft)
+        if (draft.isBlank()) return
         _uiState.update { it.copy(draft = "") }
+        viewModelScope.launch {
+            messagingService.sendText(peerId, draft)
+        }
     }
 
     companion object {
         fun factory(
             chatStore: ChatStore,
+            messagingService: MessagingService,
             peerId: String,
             mode: ChatMode,
             username: String,
@@ -67,6 +78,7 @@ class ChatViewModel(
                     require(modelClass.isAssignableFrom(ChatViewModel::class.java))
                     return ChatViewModel(
                         chatStore = chatStore,
+                        messagingService = messagingService,
                         peerId = peerId,
                         mode = mode,
                         username = username,

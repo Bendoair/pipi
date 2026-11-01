@@ -18,7 +18,7 @@ Secure P2P messaging on Android. Device install is the identity. A Ktor discover
 
 Feature index: [docs/features/README.md](docs/features/README.md)
 
-Start with [encryption](docs/features/encryption/encryption-feature-design.md). Discovery is outlined in [discovery](docs/features/discovery/discovery-feature-design.md).
+Start with [encryption](docs/features/encryption/encryption-feature-design.md). Discovery is outlined in [discovery](docs/features/discovery/discovery-feature-design.md). Direct chat is [messaging](docs/features/messaging/messaging-feature-design.md) (QUIC P2P after introduce).
 
 UI style: [docs/style/README.md](docs/style/README.md) (input fields and shared controls).
 
