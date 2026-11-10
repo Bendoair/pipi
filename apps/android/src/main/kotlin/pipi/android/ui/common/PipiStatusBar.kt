@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -32,12 +34,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import pipi.android.ui.theme.PipiTertiary
 
 private val AvailableGreen = Color(0xFF22C55E)
 private val UnavailableRed = Color(0xFFEF4444)
+private val StatusRowHeight = 56.dp
+private val SectionLabelMinWidth = 72.dp
 
 @Composable
 fun PipiStatusBar(
@@ -56,16 +60,26 @@ fun PipiStatusBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .height(StatusRowHeight)
+                    .padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Text(
+                    text = state.sectionLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(min = SectionLabelMinWidth),
+                )
                 StatusMetric(
                     label = "Status",
                     value = when {
                         state.connecting -> "Connecting"
                         else -> state.userStatus
                     },
+                    modifier = Modifier.weight(1f),
                     leading = {
                         AvailabilityGem(
                             available = state.userAvailable,
@@ -76,21 +90,12 @@ fun PipiStatusBar(
                 StatusMetric(
                     label = "Server",
                     value = if (state.connecting) "…" else "${state.serverPingMs} ms",
+                    modifier = Modifier.weight(1f),
                 )
                 StatusMetric(
                     label = "Active chats",
                     value = state.activeChatsCount.toString(),
-                )
-            }
-            if (state.sectionLabel.isNotEmpty()) {
-                Text(
-                    text = state.sectionLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
@@ -113,6 +118,8 @@ private fun StatusMetric(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -126,6 +133,8 @@ private fun StatusMetric(
                 text = value,
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

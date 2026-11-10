@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.PersonRemove
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,6 +52,7 @@ fun ListRow(
     onAddUser: (() -> Unit)? = null,
     onMessageUser: (() -> Unit)? = null,
     onSeeLogs: (() -> Unit)? = null,
+    onRemoveFriend: (() -> Unit)? = null,
 ) {
     val accent = if (available) PipiTertiary else PipiPrimary
     val gem = MaterialShapes.Gem.toShape()
@@ -136,6 +138,14 @@ fun ListRow(
                     contentDescription = "See logs",
                     tint = PipiPrimary,
                     onClick = onSeeLogs,
+                )
+            }
+            if (onRemoveFriend != null) {
+                RowIconAction(
+                    icon = Icons.Filled.PersonRemove,
+                    contentDescription = "Remove friend",
+                    tint = UnavailableRed,
+                    onClick = onRemoveFriend,
                 )
             }
         }

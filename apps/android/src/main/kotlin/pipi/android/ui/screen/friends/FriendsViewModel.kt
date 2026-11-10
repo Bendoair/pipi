@@ -97,6 +97,10 @@ class FriendsViewModel(
         friendsStore.upsert(peer.publicKey, peer.username)
     }
 
+    fun onRemoveFriend(userId: String) {
+        friendsStore.remove(userId)
+    }
+
     fun dismissDirectAddError() {
         _uiState.update { it.copy(directAddError = null) }
     }

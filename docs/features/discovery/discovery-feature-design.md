@@ -9,7 +9,7 @@ Peers find each other through a Ktor discovery server so they can open a **direc
 - Called from the Android client when a user needs to locate or introduce a peer.
 - Implemented by `apps/android` (client) and `apps/server` (Ktor discovery).
 - May advertise the device **public** key from the encryption feature; never the private key.
-- A friend list is resolved from public keys the client already holds.
+- A friend list is resolved from public keys the client already holds. Removing a friend forgets that stored public key and username on this device; it does not erase chat history by itself.
 - A direct-add token `username#publicKeyHash` introduces a specific peer, including one who is not listed for everyone. Both sides derive that hash from the public key.
 - After introduction, message traffic is device ↔ device (QUIC †), not via the discovery server.
 - An operator dashboard shows who is present. It is not on the message path.
@@ -27,6 +27,7 @@ Peers find each other through a Ktor discovery server so they can open a **direc
 - A peer stays present for 60 seconds after its last heartbeat, then it is removed.
 - The peer reports its own IP and QUIC port. The server stores that address for introduction.
 - Friends are located by public key. The SHA-256 hash of that public key is derived locally on the server and on the client. It is not a field in the heartbeat.
+- The client can drop a friend entry so that public key is no longer treated as known; discovery of that peer again requires add / direct-add.
 - Direct add uses `username#publicKeyHash` and resolves a live peer even when that peer is private. That is how someone adds a friend who is not listed for everyone.
 - `DISCOVERABLE` peers may appear in a public directory of everyone online. `PRIVATE` peers are left out of that directory and are reached by the direct-add token or by a known public key.
 - The operator dashboard shows live presence, counts, and last seen.

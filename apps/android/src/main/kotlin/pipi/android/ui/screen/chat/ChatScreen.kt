@@ -81,8 +81,8 @@ fun ChatScreenContent(
     val showComposer = uiState.mode == ChatMode.Active
     val transcriptItemCount =
         uiState.logBubbles.size +
-            (if (showComposer) 1 else 0) +
-            (if (showComposer) uiState.currentBubbles.size else 0)
+            (if (showComposer && uiState.currentBubbles.isNotEmpty()) 1 else 0) +
+            uiState.currentBubbles.size
     val imeBottom = WindowInsets.ime.getBottom(LocalDensity.current)
 
     LaunchedEffect(transcriptItemCount, uiState.currentBubbles.lastOrNull()?.id, imeBottom) {
@@ -112,16 +112,16 @@ fun ChatScreenContent(
             items(items = uiState.logBubbles, key = { "log-${it.id}" }) { bubble ->
                 MessageBubble(bubble = bubble)
             }
-            if (showComposer) {
+            if (showComposer && uiState.currentBubbles.isNotEmpty()) {
                 item(key = "session-divider") {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 8.dp),
                         color = MaterialTheme.colorScheme.outline,
                     )
                 }
-                items(items = uiState.currentBubbles, key = { "cur-${it.id}" }) { bubble ->
-                    MessageBubble(bubble = bubble)
-                }
+            }
+            items(items = uiState.currentBubbles, key = { "cur-${it.id}" }) { bubble ->
+                MessageBubble(bubble = bubble)
             }
         }
         if (showComposer) {

@@ -33,6 +33,13 @@ Form controls look the same everywhere: outlined Material fields with a stable l
 - Minimal: one clear action affordance per control; icon actions on rows over long text labels when space is tight.
 - Typography and chrome stay quiet so bright accents and content read first.
 
+### Scaffold chrome
+
+- Primary Chats / Friends / Settings nav stays in the bottom bar.
+- `PipiStatusBar` is a single fixed-height row: current section label on the left, then Status / Server / Active chats. Do not add a second title row under the metrics that changes height by route or label length.
+- Metric slots stay equal-weight / single-line so value copy (`Connecting` vs `Online`, ping text) does not reflow the bar.
+- Friend rows may offer a remove action (forget stored public key + username); Discover rows stay add / message.
+
 ### Forms
 
 - Label always floats top-left on the outline, including empty and unfocused.

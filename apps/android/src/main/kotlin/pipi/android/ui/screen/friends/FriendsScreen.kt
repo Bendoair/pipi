@@ -43,6 +43,7 @@ fun FriendsScreen(
         onMessageUser = onMessageUser,
         onAddUser = viewModel::onAddUser,
         onSeeLogs = onSeeLogs,
+        onRemoveFriend = viewModel::onRemoveFriend,
         modifier = modifier,
     )
 }
@@ -58,6 +59,7 @@ fun FriendsScreenContent(
     onMessageUser: (String) -> Unit,
     onAddUser: (String) -> Unit,
     onSeeLogs: (String) -> Unit,
+    onRemoveFriend: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
@@ -92,6 +94,7 @@ fun FriendsScreenContent(
                                     username = row.username,
                                     available = true,
                                     onMessageUser = { onMessageUser(row.id) },
+                                    onRemoveFriend = { onRemoveFriend(row.id) },
                                 )
                             }
                         }
@@ -104,6 +107,7 @@ fun FriendsScreenContent(
                                     username = row.username,
                                     available = false,
                                     onSeeLogs = { onSeeLogs(row.id) },
+                                    onRemoveFriend = { onRemoveFriend(row.id) },
                                 )
                             }
                         }

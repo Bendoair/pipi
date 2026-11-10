@@ -53,6 +53,14 @@ class FriendsStore(
         persist(next)
     }
 
+    fun remove(publicKey: String) {
+        val key = publicKey.trim()
+        if (key.isEmpty()) return
+        val next = _friends.value.filterNot { it.publicKey == key }
+        if (next.size == _friends.value.size) return
+        persist(next)
+    }
+
     fun clear() {
         prefs.edit().clear().apply()
         _friends.value = emptyList()
