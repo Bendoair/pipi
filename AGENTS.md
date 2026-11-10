@@ -8,7 +8,9 @@ Secure P2P messaging on Android. Device install is the identity. A Ktor discover
 | --- | --- |
 | `apps/android` | Android client (primary user surface) |
 | `apps/server` | Ktor discovery server (not a message relay) |
+| `apps/dashboard` | Compose Multiplatform Wasm operator UI (served by `:server`) |
 | `packages/shared` | Shared Kotlin entities and encryption contracts |
+| `packages/dashboard-api` | Thin KMP DTOs for the operator dashboard snapshot |
 | `docs/features/` | **WHAT** — feature intent (canonical index) |
 | `docs/style/` | **WHAT** — UI / form conventions |
 | `.cursor/rules/` | **HOW** — globbed conventions |
@@ -38,6 +40,7 @@ Use Gradle (`./gradlew`). Do not `cd` into a module and invoke Gradle there. Pro
 ./gradlew :android:testDebugUnitTest
 ./gradlew :server:run
 ./gradlew :server:test
+./gradlew :dashboard:wasmJsBrowserDistribution
 ./gradlew :shared:test
 ./gradlew :shared:test :server:test :android:testDebugUnitTest
 ```

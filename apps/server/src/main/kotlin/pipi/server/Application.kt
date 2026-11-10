@@ -1,18 +1,19 @@
 package pipi.server
 
-import io.ktor.http.ContentType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.http.content.staticResources
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import java.time.Instant
 import kotlinx.serialization.json.Json
-import pipi.server.dashboard.renderDashboard
+import pipi.server.dashboard.toDashboard
 import pipi.server.presence.PresenceRegistry
 import pipi.server.presence.presenceRoutes
 
@@ -32,12 +33,12 @@ fun Application.module(
         get("/health") {
             call.respondText("ok")
         }
-        get("/") {
-            call.respondText(
-                renderDashboard(registry.snapshot(), startedAt),
-                ContentType.Text.Html,
-            )
+        get("/api/dashboard") {
+            call.respond(registry.snapshot().toDashboard(startedAt))
         }
         presenceRoutes(registry)
+        staticResources(remotePath = "/", basePackage = "dashboard") {
+            default("index.html")
+        }
     }
 }

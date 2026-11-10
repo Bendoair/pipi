@@ -27,6 +27,7 @@ dependencies {
     testImplementation(ktor)
 
     implementation(project(":shared"))
+    implementation(project(":dashboard-api"))
     implementation("io.ktor:ktor-server-core")
     implementation("io.ktor:ktor-server-cio")
     implementation("io.ktor:ktor-server-content-negotiation")
@@ -37,6 +38,29 @@ dependencies {
     testImplementation("io.ktor:ktor-server-test-host")
 }
 
+val dashboardDist = project(":dashboard").layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+
+val copyDashboard by tasks.registering(Copy::class) {
+    dependsOn(":dashboard:wasmJsBrowserDistribution")
+    from(dashboardDist)
+    into(layout.buildDirectory.dir("generated/dashboardResources/dashboard"))
+}
+
+sourceSets {
+    main {
+        resources.srcDir(layout.buildDirectory.dir("generated/dashboardResources"))
+    }
+}
+
+tasks.named("processResources") {
+    dependsOn(copyDashboard)
+}
+
+tasks.named("run") {
+    dependsOn(copyDashboard)
+}
+
 tasks.test {
     useJUnitPlatform()
+    dependsOn(copyDashboard)
 }

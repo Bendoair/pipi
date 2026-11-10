@@ -17,6 +17,7 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import pipi.dashboard.api.DashboardSnapshot
 import pipi.server.presence.PresenceRegistry
 import pipi.shared.discovery.DirectAddRequest
 import pipi.shared.discovery.HeartbeatRequest
@@ -169,11 +170,13 @@ class PresenceTest {
 
         now = now.plusMillis(1)
         assertEquals(emptyList(), query(listOf(KEY_A)))
-        val dashboard = client.get("/").bodyAsText()
-        assertFalse(dashboard.contains("ada"))
-        assertStat(dashboard, "Peers evicted", 1)
-        assertTrue(dashboard.contains("Status: up"))
-        assertTrue(dashboard.contains("No live peers"))
+        val dashboard = json.decodeFromString<DashboardSnapshot>(
+            client.get("/api/dashboard").bodyAsText(),
+        )
+        assertTrue(dashboard.peers.none { it.username == "ada" })
+        assertEquals(1, dashboard.peersEvicted)
+        assertEquals(0, dashboard.livePeers)
+        assertTrue(dashboard.peers.isEmpty())
     }
 
     @Test
@@ -182,13 +185,23 @@ class PresenceTest {
         application { module(PresenceRegistry(clock = { now }), startedAt = now) }
 
         postHeartbeat(heartbeat(username = "ada", ip = "198.51.100.8", port = 4242))
-        val dashboard = client.get("/").bodyAsText()
-        assertTrue(dashboard.contains("ada"))
-        assertTrue(dashboard.contains("198.51.100.8"))
-        assertTrue(dashboard.contains("4242"))
-        assertTrue(dashboard.contains("2026-10-06T03:04:05Z"))
-        assertStat(dashboard, "Live peers", 1)
-        assertStat(dashboard, "Heartbeats accepted", 1)
+        val dashboard = json.decodeFromString<DashboardSnapshot>(
+            client.get("/api/dashboard").bodyAsText(),
+        )
+        assertEquals(1, dashboard.livePeers)
+        assertEquals(1, dashboard.heartbeatsAccepted)
+        val peer = dashboard.peers.single()
+        assertEquals("ada", peer.username)
+        assertEquals("198.51.100.8", peer.ip)
+        assertEquals(4242, peer.port)
+        assertEquals("2026-10-06T03:04:05Z", peer.lastSeenAt)
+    }
+
+    @Test
+    fun dashboardShellIsServedAtRoot() = testApplication {
+        application { module(PresenceRegistry()) }
+        val shell = client.get("/").bodyAsText()
+        assertTrue(shell.contains("dashboard.js") || shell.contains("<!DOCTYPE html>"), shell)
     }
 
     @Test
@@ -264,13 +277,6 @@ class PresenceTest {
             contentType(ContentType.Application.Json)
             setBody(json.encodeToString(DirectAddRequest(token)))
         }
-
-    private fun assertStat(html: String, label: String, value: Number) {
-        assertTrue(
-            html.contains("""<span class="stat-value">$value</span><span class="stat-label">$label</span>"""),
-            "expected $label = $value",
-        )
-    }
 
     private companion object {
         val KEY_A: String = Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))

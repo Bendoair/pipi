@@ -4,6 +4,7 @@ build/
 .idea/
 *.iml
 local.properties
+commands.local
 node_modules/
 dist/
 *.apk
