@@ -5,6 +5,7 @@ build/
 *.iml
 local.properties
 commands.local
+.envrc
 node_modules/
 dist/
 *.apk

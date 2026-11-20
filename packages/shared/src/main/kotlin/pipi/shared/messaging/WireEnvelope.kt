@@ -8,7 +8,7 @@ enum class WireEnvelopeType {
     CHAT,
 }
 
-/** Outer length-prefixed JSON frame. [HELLO] binds a QUIC link to a device public key. */
+/** Outer length-prefixed JSON frame. [HELLO] binds a DataChannel to a device public key. */
 @Serializable
 data class WireEnvelope(
     val type: WireEnvelopeType,

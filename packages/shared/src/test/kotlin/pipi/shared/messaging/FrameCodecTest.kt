@@ -37,4 +37,10 @@ class FrameCodecTest {
     fun emptyStreamReturnsNull() {
         assertNull(FrameCodec.read(ByteArrayInputStream(ByteArray(0))))
     }
+
+    @Test
+    fun encodeDecodeRoundTrip() {
+        val envelope = WireEnvelope.hello("c2VuZGVy")
+        assertEquals(envelope, FrameCodec.decode(FrameCodec.encode(envelope)))
+    }
 }

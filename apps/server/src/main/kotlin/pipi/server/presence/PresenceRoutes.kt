@@ -3,6 +3,7 @@ package pipi.server.presence
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.origin
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondText
@@ -14,21 +15,47 @@ import pipi.shared.discovery.DirectAddRequest
 import pipi.shared.discovery.HeartbeatRequest
 import pipi.shared.discovery.PresencePeersResponse
 import pipi.shared.discovery.PresenceQueryRequest
+import pipi.shared.discovery.SignalDrainRequest
+import pipi.shared.discovery.SignalDrainResponse
+import pipi.shared.discovery.SignalEnvelope
 
-fun Route.presenceRoutes(registry: PresenceRegistry) {
+fun Route.presenceRoutes(
+    registry: PresenceRegistry,
+    turnMinter: TurnCredentialMinter,
+) {
     get("/presence/directory") {
         call.respond(PresencePeersResponse(registry.directory()))
     }
 
+    get("/presence/ice") {
+        call.respond(turnMinter.mint())
+    }
+
     post("/presence/heartbeat") {
         val request = call.receiveBody<HeartbeatRequest>() ?: return@post
-        when (val result = registry.heartbeat(request)) {
-            is HeartbeatResult.Accepted -> call.respond(result.peer)
+        val observedIp = call.request.origin.remoteAddress
+        when (val result = registry.heartbeat(request, observedIp = observedIp)) {
+            is HeartbeatResult.Accepted -> call.respond(result.response)
             is HeartbeatResult.Rejected -> call.respondText(
                 result.message,
                 status = HttpStatusCode.BadRequest,
             )
         }
+    }
+
+    post("/presence/signal") {
+        val envelope = call.receiveBody<SignalEnvelope>() ?: return@post
+        val error = registry.enqueueSignal(envelope)
+        if (error != null) {
+            call.respondText(error, status = HttpStatusCode.BadRequest)
+        } else {
+            call.respond(HttpStatusCode.Accepted)
+        }
+    }
+
+    post("/presence/signals") {
+        val request = call.receiveBody<SignalDrainRequest>() ?: return@post
+        call.respond(SignalDrainResponse(registry.drainSignals(request.publicKey)))
     }
 
     post("/presence/query") {

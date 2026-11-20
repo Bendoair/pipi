@@ -14,12 +14,15 @@ enum class PeerVisibility {
     DISCOVERABLE,
 }
 
-/** What a peer sends to stay present. The private key, and any hash of it, is never included. */
+/**
+ * What a peer sends to stay present. The private key, and any hash of it, is never included.
+ * [ip]/[port] are optional hints for the operator dashboard; they are not the WebRTC dial target.
+ */
 @Serializable
 data class HeartbeatRequest(
     val username: String,
-    val ip: String,
-    val port: Int,
+    val ip: String = "",
+    val port: Int = 0,
     val publicKey: String,
     val visibility: PeerVisibility,
 )

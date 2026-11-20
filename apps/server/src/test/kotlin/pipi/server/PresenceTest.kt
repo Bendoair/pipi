@@ -37,11 +37,13 @@ class PresenceTest {
 
         val created = postHeartbeat(heartbeat(username = "ada", ip = "203.0.113.10", port = 4433))
         assertEquals(HttpStatusCode.OK, created.status)
-        val createdPeer = json.decodeFromString<pipi.shared.discovery.PeerPresence>(created.bodyAsText())
+        val createdBody = json.decodeFromString<pipi.shared.discovery.HeartbeatResponse>(created.bodyAsText())
+        val createdPeer = createdBody.peer
         assertEquals("ada", createdPeer.username)
         assertEquals("2026-10-06T00:00:00Z", createdPeer.lastSeenAt)
         assertFalse(created.bodyAsText().contains("publicKeyHash"))
         assertEquals(KEY_A, createdPeer.publicKey)
+        assertTrue(createdBody.pendingSignals.isEmpty())
 
         val updated = postHeartbeat(
             heartbeat(username = "ada-renamed", ip = "203.0.113.11", port = 4434),
@@ -162,7 +164,7 @@ class PresenceTest {
         var now = Instant.parse("2026-10-06T00:00:00Z")
         val startedAt = now
         val registry = PresenceRegistry(clock = { now })
-        application { module(registry, startedAt) }
+        application { module(registry, startedAt = startedAt) }
 
         postHeartbeat(heartbeat())
         now = now.plusSeconds(60)
@@ -213,9 +215,6 @@ class PresenceTest {
 
         val badKey = postHeartbeat(heartbeat(publicKey = "not-base64"))
         assertEquals(HttpStatusCode.BadRequest, badKey.status)
-
-        val badPort = postHeartbeat(heartbeat(port = 0))
-        assertEquals(HttpStatusCode.BadRequest, badPort.status)
 
         val emptyQuery = client.post("/presence/query") {
             contentType(ContentType.Application.Json)

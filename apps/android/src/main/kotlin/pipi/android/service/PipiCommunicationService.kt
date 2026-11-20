@@ -18,7 +18,7 @@ import pipi.android.PipiApplication
 import pipi.android.R
 
 /**
- * Long-lived foreground service for discovery presence and P2P QUIC messaging.
+ * Long-lived foreground service for discovery presence and WebRTC P2P messaging.
  * Keeps the process eligible to stay alive when the UI is not in the foreground.
  */
 class PipiCommunicationService : Service() {

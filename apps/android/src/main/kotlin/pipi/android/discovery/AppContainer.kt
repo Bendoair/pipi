@@ -11,7 +11,7 @@ import pipi.android.chat.ChatPersistence
 import pipi.android.chat.ChatStore
 import pipi.android.crypto.KeystoreEncryptionService
 import pipi.android.p2p.MessagingService
-import pipi.android.p2p.PeerSessionManager
+import pipi.android.p2p.WebRtcSessionManager
 
 class AppContainer(context: Context) {
     val appContext: Context = context.applicationContext
@@ -45,9 +45,12 @@ class AppContainer(context: Context) {
         client = presenceClient,
     )
 
-    private val peerSessionManager = PeerSessionManager(
+    private val peerSessionManager = WebRtcSessionManager(
+        appContext = appContext,
         scope = scope,
         selfPublicKeyBase64 = Base64.getEncoder().encodeToString(identity.publicKey),
+        presenceClient = presenceClient,
+        incomingSignals = presenceSession.incomingSignals,
     )
 
     val messagingService = MessagingService(
@@ -56,7 +59,6 @@ class AppContainer(context: Context) {
         identity = identity,
         chatStore = chatStore,
         presenceClient = presenceClient,
-        settingsStore = settingsStore,
         peers = peerSessionManager,
     )
 

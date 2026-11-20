@@ -8,11 +8,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import pipi.android.chat.ChatStore
-import pipi.android.p2p.PeerSessionManager
+import pipi.android.p2p.WebRtcSessionManager
 
 class ChatsViewModel(
     chatStore: ChatStore,
-    peers: PeerSessionManager,
+    peers: WebRtcSessionManager,
 ) : ViewModel() {
     val uiState: StateFlow<ChatsUiState> = combine(
         chatStore.sessions,
@@ -52,7 +52,7 @@ class ChatsViewModel(
     companion object {
         fun factory(
             chatStore: ChatStore,
-            peers: PeerSessionManager,
+            peers: WebRtcSessionManager,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")

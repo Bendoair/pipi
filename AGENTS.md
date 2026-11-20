@@ -1,13 +1,13 @@
 # pipi — agent map
 
-Secure P2P messaging on Android. Device install is the identity. A Ktor discovery server introduces peers; message traffic is direct P2P (QUIC †).
+Secure P2P messaging on Android. Device install is the identity. A Ktor discovery server introduces peers and carries WebRTC signaling; message traffic is P2P over WebRTC DataChannels (ICE via coturn STUN, TURN when direct fails).
 
 ## What lives where
 
 | Path | Role |
 | --- | --- |
 | `apps/android` | Android client (primary user surface) |
-| `apps/server` | Ktor discovery server (not a message relay) |
+| `apps/server` | Ktor discovery + signaling (not a message relay; not TURN) |
 | `apps/dashboard` | Compose Multiplatform Wasm operator UI (served by `:server`) |
 | `packages/shared` | Shared Kotlin entities and encryption contracts |
 | `packages/dashboard-api` | Thin KMP DTOs for the operator dashboard snapshot |
@@ -20,7 +20,7 @@ Secure P2P messaging on Android. Device install is the identity. A Ktor discover
 
 Feature index: [docs/features/README.md](docs/features/README.md)
 
-Start with [encryption](docs/features/encryption/encryption-feature-design.md). Discovery is outlined in [discovery](docs/features/discovery/discovery-feature-design.md). Direct chat is [messaging](docs/features/messaging/messaging-feature-design.md) (QUIC P2P after introduce).
+Start with [encryption](docs/features/encryption/encryption-feature-design.md). Discovery is outlined in [discovery](docs/features/discovery/discovery-feature-design.md). Direct chat is [messaging](docs/features/messaging/messaging-feature-design.md) (WebRTC DataChannel after introduce).
 
 UI style: [docs/style/README.md](docs/style/README.md) (input fields and shared controls).
 

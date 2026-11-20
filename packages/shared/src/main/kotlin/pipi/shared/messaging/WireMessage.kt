@@ -4,7 +4,7 @@ import java.util.Base64
 import kotlinx.serialization.Serializable
 import pipi.shared.crypto.CipherPayload
 
-/** ALPN identifier for the pipi messaging protocol over QUIC. */
+/** DataChannel label for the pipi messaging protocol over WebRTC. */
 const val PIPI_MSG_ALPN = "pipi-msg"
 
 /**

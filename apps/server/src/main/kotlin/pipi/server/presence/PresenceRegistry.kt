@@ -4,8 +4,10 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Base64
 import pipi.shared.discovery.HeartbeatRequest
+import pipi.shared.discovery.HeartbeatResponse
 import pipi.shared.discovery.PeerPresence
 import pipi.shared.discovery.PeerVisibility
+import pipi.shared.discovery.SignalEnvelope
 import pipi.shared.discovery.canonicalPublicKey
 import pipi.shared.discovery.publicKeyHash
 
@@ -30,7 +32,7 @@ data class PresenceSnapshot(
 )
 
 sealed interface HeartbeatResult {
-    data class Accepted(val peer: PeerPresence) : HeartbeatResult
+    data class Accepted(val response: HeartbeatResponse) : HeartbeatResult
     data class Rejected(val message: String) : HeartbeatResult
 }
 
@@ -42,6 +44,7 @@ sealed interface QueryResult {
 
 class PresenceRegistry(
     private val clock: () -> Instant = Instant::now,
+    private val signals: SignalQueue = SignalQueue(clock),
 ) {
     private val peers = linkedMapOf<String, StoredPeer>()
     private val lock = Any()
@@ -50,20 +53,31 @@ class PresenceRegistry(
     var peersEvicted: Long = 0
         private set
 
-    fun heartbeat(request: HeartbeatRequest): HeartbeatResult = synchronized(lock) {
+    /**
+     * @param observedIp HTTP remote address when available; preferred over client-reported [HeartbeatRequest.ip]
+     * for the dashboard when the client leaves ip empty.
+     */
+    fun heartbeat(request: HeartbeatRequest, observedIp: String? = null): HeartbeatResult = synchronized(lock) {
         sweep()
         val username = request.username.trim()
-        val ip = request.ip.trim()
         val publicKeyInput = request.publicKey.trim()
-        val rejection = rejection(username, ip, request.port, publicKeyInput)
+        val rejection = rejection(username, publicKeyInput)
         if (rejection != null) return HeartbeatResult.Rejected(rejection)
+
+        val reportedIp = request.ip.trim()
+        val ip = when {
+            reportedIp.isNotEmpty() -> reportedIp
+            !observedIp.isNullOrBlank() -> observedIp.trim()
+            else -> ""
+        }
+        val port = if (request.port in 1..65535) request.port else 0
 
         val publicKey = canonicalPublicKey(publicKeyInput)
         val now = clock()
         val stored = StoredPeer(
             username = username,
             ip = ip,
-            port = request.port,
+            port = port,
             publicKey = publicKey,
             publicKeyHash = publicKeyHash(publicKey),
             visibility = request.visibility,
@@ -71,8 +85,18 @@ class PresenceRegistry(
         )
         peers[publicKey] = stored
         heartbeatsAccepted += 1
-        HeartbeatResult.Accepted(stored.toPresence())
+        val pending = signals.drain(publicKey)
+        HeartbeatResult.Accepted(
+            HeartbeatResponse(
+                peer = stored.toPresence(),
+                pendingSignals = pending,
+            ),
+        )
     }
+
+    fun enqueueSignal(envelope: SignalEnvelope): String? = signals.enqueue(envelope)
+
+    fun drainSignals(publicKey: String): List<SignalEnvelope> = signals.drain(publicKey)
 
     fun query(publicKeys: List<String>): QueryResult = synchronized(lock) {
         sweep()
@@ -135,14 +159,10 @@ class PresenceRegistry(
 
 private fun rejection(
     username: String,
-    ip: String,
-    port: Int,
     publicKey: String,
 ): String? {
     if (username.isEmpty()) return "username is required"
     if (username.contains('#')) return "username cannot contain #"
-    if (ip.isEmpty()) return "ip is required"
-    if (port !in 1..65535) return "port must be between 1 and 65535"
     val keyBytes = try {
         Base64.getDecoder().decode(publicKey)
     } catch (_: IllegalArgumentException) {

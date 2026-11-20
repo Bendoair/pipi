@@ -9,7 +9,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import pipi.shared.crypto.DeviceIdentity
 import pipi.shared.discovery.HeartbeatRequest
+import pipi.shared.discovery.SignalEnvelope
 import pipi.shared.discovery.publicKeyHash as hashPublicKey
 
 data class PresenceHealth(
@@ -35,6 +38,12 @@ class PresenceSession(
 ) {
     private val _health = MutableStateFlow(PresenceHealth())
     val health: StateFlow<PresenceHealth> = _health.asStateFlow()
+
+    private val _incomingSignals = MutableSharedFlow<List<SignalEnvelope>>(
+        extraBufferCapacity = 16,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    val incomingSignals: SharedFlow<List<SignalEnvelope>> = _incomingSignals.asSharedFlow()
 
     val publicKeyBase64: String =
         Base64.getEncoder().encodeToString(identity.publicKey)
@@ -83,7 +92,7 @@ class PresenceSession(
         _health.value = _health.value.copy(connecting = true)
         val started = System.currentTimeMillis()
         try {
-            client.heartbeat(
+            val response = client.heartbeat(
                 HeartbeatRequest(
                     username = resolved.username,
                     ip = resolved.clientIp,
@@ -92,6 +101,9 @@ class PresenceSession(
                     visibility = resolved.visibility,
                 ),
             )
+            if (response.pendingSignals.isNotEmpty()) {
+                _incomingSignals.emit(response.pendingSignals)
+            }
             val pingMs = (System.currentTimeMillis() - started).toInt()
             _health.value = PresenceHealth(
                 online = true,

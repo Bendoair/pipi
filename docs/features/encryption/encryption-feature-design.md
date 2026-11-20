@@ -11,7 +11,7 @@ On first launch, the Android client creates a device keypair and persists it saf
 - Shares types with `packages/shared` (Kotlin contracts). Android owns the Keystore-backed implementation.
 - Public key may be advertised during discovery so peers can address ciphertext to this device.
 - Private key never leaves the device. The discovery server never receives plaintext message content or private keys.
-- QUIC/TLS protects the transport hop; it does not replace app-level encryption of message content.
+- WebRTC/DTLS protects the transport hop; it does not replace app-level encryption of message content.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ flowchart LR
 - Private key material stays in Keystore (or equivalent); do not persist raw private keys in app storage or logs.
 - All encrypt/decrypt goes through this service — no hand-rolled crypto in messaging, storage, or UI layers.
 - Reinstall yields a new identity; v1 has no account recovery.
-- Do not treat transport encryption (QUIC/TLS) as sufficient for message confidentiality between peers.
+- Do not treat transport encryption (WebRTC/DTLS) as sufficient for message confidentiality between peers.
 
 ## Decisions
 

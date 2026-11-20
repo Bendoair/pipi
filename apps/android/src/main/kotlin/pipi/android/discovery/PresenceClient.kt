@@ -16,9 +16,14 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import pipi.shared.discovery.DirectAddRequest
 import pipi.shared.discovery.HeartbeatRequest
+import pipi.shared.discovery.HeartbeatResponse
+import pipi.shared.discovery.IceServersResponse
 import pipi.shared.discovery.PeerPresence
 import pipi.shared.discovery.PresencePeersResponse
 import pipi.shared.discovery.PresenceQueryRequest
+import pipi.shared.discovery.SignalDrainRequest
+import pipi.shared.discovery.SignalDrainResponse
+import pipi.shared.discovery.SignalEnvelope
 
 class PresenceException(message: String) : Exception(message)
 
@@ -34,7 +39,7 @@ class PresenceClient(
             false
         }
 
-    suspend fun heartbeat(request: HeartbeatRequest): PeerPresence {
+    suspend fun heartbeat(request: HeartbeatRequest): HeartbeatResponse {
         val response = httpClient.post("${baseUrl()}/presence/heartbeat") {
             contentType(ContentType.Application.Json)
             setBody(request)
@@ -43,6 +48,35 @@ class PresenceClient(
             throw PresenceException(response.bodyAsText().ifBlank { "heartbeat failed" })
         }
         return response.body()
+    }
+
+    suspend fun iceServers(): IceServersResponse {
+        val response = httpClient.get("${baseUrl()}/presence/ice")
+        if (!response.status.isSuccess()) {
+            throw PresenceException(response.bodyAsText().ifBlank { "ice failed" })
+        }
+        return response.body()
+    }
+
+    suspend fun postSignal(envelope: SignalEnvelope) {
+        val response = httpClient.post("${baseUrl()}/presence/signal") {
+            contentType(ContentType.Application.Json)
+            setBody(envelope)
+        }
+        if (!response.status.isSuccess()) {
+            throw PresenceException(response.bodyAsText().ifBlank { "signal failed" })
+        }
+    }
+
+    suspend fun drainSignals(publicKey: String): List<SignalEnvelope> {
+        val response = httpClient.post("${baseUrl()}/presence/signals") {
+            contentType(ContentType.Application.Json)
+            setBody(SignalDrainRequest(publicKey))
+        }
+        if (!response.status.isSuccess()) {
+            throw PresenceException(response.bodyAsText().ifBlank { "signals failed" })
+        }
+        return response.body<SignalDrainResponse>().signals
     }
 
     suspend fun query(publicKeys: List<String>): List<PeerPresence> {

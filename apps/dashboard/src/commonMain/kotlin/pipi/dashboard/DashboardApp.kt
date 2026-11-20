@@ -218,7 +218,7 @@ private fun PeerTable(peers: List<DashboardPeerRow>) {
         ) {
             HeaderCell("Username", 140.dp)
             HeaderCell("IP", 130.dp)
-            HeaderCell("QUIC port", 90.dp)
+            HeaderCell("Port", 90.dp)
             HeaderCell("Visibility", 120.dp)
             HeaderCell("Last seen", 190.dp)
             HeaderCell("Public key", 160.dp)

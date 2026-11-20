@@ -8,15 +8,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import pipi.android.chat.ChatStore
 import pipi.android.discovery.PresenceClient
-import pipi.android.discovery.SettingsStore
-import pipi.android.discovery.resolve
 import pipi.shared.crypto.DeviceIdentity
 import pipi.shared.crypto.EncryptionService
 import pipi.shared.messaging.toCipherPayload
 import pipi.shared.messaging.wireMessage
 
 /**
- * Bridges presence → QUIC → encrypt/decrypt → [ChatStore].
+ * Bridges presence → WebRTC DataChannel → encrypt/decrypt → [ChatStore].
  */
 class MessagingService(
     private val scope: CoroutineScope,
@@ -24,8 +22,7 @@ class MessagingService(
     private val identity: DeviceIdentity,
     private val chatStore: ChatStore,
     private val presenceClient: PresenceClient,
-    private val settingsStore: SettingsStore,
-    val peers: PeerSessionManager,
+    val peers: WebRtcSessionManager,
 ) {
     private val selfPublicKeyBase64: String =
         Base64.getEncoder().encodeToString(identity.publicKey)
@@ -33,8 +30,7 @@ class MessagingService(
     private var eventsJob: Job? = null
 
     fun start() {
-        val port = settingsStore.settings.value.resolve().peerPort
-        peers.start(port)
+        peers.start()
         if (!started.compareAndSet(false, true)) return
         eventsJob = scope.launch {
             peers.events.collect { event ->
@@ -59,8 +55,8 @@ class MessagingService(
     }
 
     fun restartListener() {
-        val port = settingsStore.settings.value.resolve().peerPort
-        peers.start(port)
+        // WebRTC has no fixed listen port; ensure the factory/signaling loop is running.
+        peers.start()
     }
 
     suspend fun ensureConnected(peerPublicKey: String, username: String) {
@@ -68,7 +64,7 @@ class MessagingService(
         if (peers.isConnected(peerPublicKey)) return
         val live = presenceClient.query(listOf(peerPublicKey)).firstOrNull() ?: return
         chatStore.ensureSession(peerPublicKey, live.username.ifEmpty { username })
-        peers.connect(live.publicKey, live.ip, live.port)
+        peers.connect(live.publicKey)
     }
 
     suspend fun sendText(peerPublicKey: String, text: String) {

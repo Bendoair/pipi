@@ -15,6 +15,7 @@ import java.time.Instant
 import kotlinx.serialization.json.Json
 import pipi.server.dashboard.toDashboard
 import pipi.server.presence.PresenceRegistry
+import pipi.server.presence.TurnCredentialMinter
 import pipi.server.presence.presenceRoutes
 
 fun main() {
@@ -24,6 +25,7 @@ fun main() {
 
 fun Application.module(
     registry: PresenceRegistry = PresenceRegistry(),
+    turnMinter: TurnCredentialMinter = TurnCredentialMinter.fromEnv(),
     startedAt: Instant = Instant.now(),
 ) {
     install(ContentNegotiation) {
@@ -36,7 +38,7 @@ fun Application.module(
         get("/api/dashboard") {
             call.respond(registry.snapshot().toDashboard(startedAt))
         }
-        presenceRoutes(registry)
+        presenceRoutes(registry, turnMinter)
         staticResources(remotePath = "/", basePackage = "dashboard") {
             default("index.html")
         }

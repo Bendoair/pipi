@@ -1,0 +1,6 @@
+# Copy to .envrc and adjust. Requires direnv: https://direnv.net/
+#   cp .envrc.example .envrc
+#   direnv allow
+
+export PIPI_TURN_SECRET='change-me'
+export PIPI_ICE_URLS='stun:YOUR_LAN_IP:3478,turn:YOUR_LAN_IP:3478?transport=udp'

@@ -52,10 +52,7 @@ dependencies {
     implementation("io.ktor:ktor-client-content-negotiation")
     implementation("io.ktor:ktor-serialization-kotlinx-json")
 
-    // 0.10.4+ MemoryWatcher uses java.lang.management (missing on Android).
-    implementation("tech.kwik:kwik:0.10.3")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.80")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.80")
+    implementation("io.github.webrtc-sdk:android:125.6422.07")
 
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

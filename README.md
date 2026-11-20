@@ -1,6 +1,6 @@
 # pipi
 
-Secure peer-to-peer messaging on Android. Device install is the identity. A Ktor discovery server introduces peers; message bodies travel direct P2P (QUIC †), not through the server.
+Secure peer-to-peer messaging on Android. Device install is the identity. A Ktor discovery server introduces peers and carries WebRTC signaling; message bodies travel P2P over WebRTC DataChannels (ICE via coturn STUN, TURN when direct fails).
 
 ## Layout
 

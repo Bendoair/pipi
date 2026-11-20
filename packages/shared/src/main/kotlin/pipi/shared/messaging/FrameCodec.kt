@@ -1,5 +1,7 @@
 package pipi.shared.messaging
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.InputStream
@@ -19,6 +21,12 @@ object FrameCodec {
         data.flush()
     }
 
+    fun encode(envelope: WireEnvelope): ByteArray {
+        val buffer = ByteArrayOutputStream()
+        write(buffer, envelope)
+        return buffer.toByteArray()
+    }
+
     fun read(input: InputStream): WireEnvelope? {
         val data = DataInputStream(input)
         val length = try {
@@ -31,4 +39,7 @@ object FrameCodec {
         data.readFully(bytes)
         return json.decodeFromString(WireEnvelope.serializer(), bytes.decodeToString())
     }
+
+    fun decode(bytes: ByteArray): WireEnvelope? =
+        read(ByteArrayInputStream(bytes))
 }
