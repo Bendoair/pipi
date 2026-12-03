@@ -1,0 +1,87 @@
+@startuml
+autonumber
+actor "User 1 (Alice)" as Alice
+box "UI Layer" #LightBlue
+    participant "ChatViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "MessagingService" as Messaging
+    participant "PresenceClient" as Presence
+    participant "WebRtcSessionManager" as WebRTC
+    participant "EncryptionService" as Crypto
+end box
+participant "Discovery Server" as Server
+participant "coturn (STUN/TURN)" as Turn
+actor "User 2 (Bob)" as Bob
+box "Data Layer" #LightPink
+    participant "ChatStore" as Store
+end box
+
+== Step 1: Resolve live peer (presence, not dial IP) ==
+Alice -> VM : Opens chat / Connect to Bob
+VM -> Messaging : ensureConnected(bobPublicKey, username)
+Messaging -> Store : ensureSession(bobPublicKey, username)
+Messaging -> Presence : query([bobPublicKey])
+Presence -> Server : POST /presence/query
+Server --> Presence : PeerPresence (online) or empty
+Presence --> Messaging : Live peer (or abort if offline)
+Messaging -> WebRTC : connect(bobPublicKey)
+
+== Step 2: ICE config + WebRTC signaling via discovery ==
+WebRTC -> Presence : iceServers()
+Presence -> Server : GET /presence/ice
+Server --> Presence : Short-lived STUN/TURN credentials
+Presence --> WebRTC : IceServersResponse
+
+note over WebRTC
+  Deterministic race: smaller publicKeyHash
+  creates the offer; the other answers.
+end note
+
+WebRTC -> WebRTC : Create PeerConnection + DataChannel (if offerer)
+WebRTC -> Presence : postSignal(OFFER/ANSWER/ICE_CANDIDATE)
+Presence -> Server : POST /presence/signal
+Server -> Server : Queue SignalEnvelope for peer
+
+Bob -> Presence : heartbeat() / drain signals
+Presence -> Server : POST /presence/heartbeat (or /presence/signals)
+Server --> Presence : pendingSignals
+Presence --> WebRTC : Apply remote SDP / trickle ICE
+
+WebRTC <-> Turn : ICE gathering (direct via STUN, else TURN)
+WebRTC <-> Bob : DTLS + SCTP DataChannel open
+WebRTC --> Messaging : Connected (PeerEvent)
+Messaging --> VM : Session ready / ping badge
+
+== Subsequence: Direct Message Loop (Repeats as needed) ==
+group Message Sending Subsequence
+    Alice -> VM : Types text and clicks "Send"
+    VM -> Messaging : sendText(bobPublicKey, plainText)
+    Messaging -> Crypto : encrypt(plainText, Bob's publicKey)
+    Crypto --> Messaging : CipherPayload
+    Messaging -> Messaging : Build WireMessage (id, senderPublicKey, payload)
+    Messaging -> Store : appendOutgoing(...)
+    Messaging -> WebRTC : send(bobPublicKey, WireMessage)
+    WebRTC -> Bob : DataChannel frame (ciphertext only; not via discovery)
+
+    Bob -> Crypto : decrypt(CipherPayload)
+    note over Bob
+      Bob reads plaintext locally
+      and may ACK at app layer
+    end note
+end group
+
+== Step 4: Connection Dissolution & Persistence ==
+Alice -> VM : Closes chat or disconnects
+VM -> Messaging : disconnect path
+Messaging -> WebRTC : disconnect(bobPublicKey)
+WebRTC -> Presence : postSignal(HANGUP)
+Presence -> Server : POST /presence/signal
+WebRTC -> Bob : PeerConnection closed
+WebRTC --> Messaging : PeerEvent.Disconnected
+Messaging -> Store : onDisconnect (folds live segment into history)
+note over Store
+  ChatPersistence encrypts sessions
+  at rest via EncryptionService
+end note
+@enduml

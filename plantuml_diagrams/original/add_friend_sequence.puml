@@ -1,0 +1,27 @@
+@startuml
+autonumber
+actor "User 1 (Alice)" as Actor
+box "UI Layer" #LightBlue
+    participant "MVIViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "DiscoveryService" as Discovery
+end box
+participant "External Server" as Server
+actor "User 2 (Bob)" as Actor2
+
+Actor -> VM : Inputs Bob's nickname & triggers "Add Friend"
+VM -> Discovery : Request to add friend by nickname
+Discovery -> Server : POST /friend-request (target: nickname)
+Server -> Server : Resolve nickname to User 2
+
+== Server Confirmation with User 2 ==
+Server -> Actor2 : Push Notification / Request: "Alice wants to add you"
+Actor2 --> Server : Approves Request (Shares public key & IP)
+
+== Response Handled ==
+Server --> Discovery : Returns User 2 confirmation payload (ID, Public Key, IP)
+Discovery -> Discovery : getFullUser(id, publicKey) \nCreates completed User model
+Discovery --> VM : Returns User object
+VM --> Actor : Updates ViewState ("Bob added successfully!")
+@enduml

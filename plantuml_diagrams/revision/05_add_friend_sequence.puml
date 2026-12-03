@@ -1,0 +1,36 @@
+@startuml
+autonumber
+actor "User 1 (Alice)" as Actor
+box "UI Layer" #LightBlue
+    participant "FriendsViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "PresenceClient" as Presence
+    participant "FriendsStore" as Friends
+end box
+participant "Discovery Server" as Server
+actor "User 2 (Bob)" as Actor2
+
+note over Actor2
+  Bob must already be present
+  (heartbeat with his public key).
+  No push / mutual approval step.
+end note
+
+Actor -> VM : Enters Bob's token "bob#publicKeyHash" and confirms
+VM -> Presence : direct(token)
+Presence -> Server : POST /presence/direct (body: DirectAddRequest)
+Server -> Server : Parse username#hash; match live peer (any visibility)
+alt Peer online
+    Server --> Presence : Returns PresencePeersResponse (Bob: publicKey, username, ...)
+    Presence --> VM : Returns PeerPresence
+    VM -> Friends : upsert(publicKey, username)
+    Friends -> Friends : Persist encrypted friends blob
+    Friends --> VM : Friends list updated
+    VM --> Actor : Updates ViewState ("Bob added")
+else Peer not found
+    Server --> Presence : 404
+    Presence --> VM : PresenceException
+    VM --> Actor : Shows direct-add error
+end
+@enduml

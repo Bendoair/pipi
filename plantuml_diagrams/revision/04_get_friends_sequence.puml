@@ -1,0 +1,26 @@
+@startuml
+autonumber
+actor "User" as Actor
+box "UI Layer" #LightBlue
+    participant "FriendsViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "FriendsStore" as Friends
+    participant "PresenceClient" as Presence
+end box
+participant "Discovery Server" as Server
+
+Actor -> VM : Opens Contacts/Friends Screen
+VM -> Friends : Read local friends (publicKey + username)
+note over Friends
+  Friends are stored on-device
+  (encrypted blob); no server friend list
+end note
+VM -> Presence : query(publicKeys)
+Presence -> Server : POST /presence/query (PresenceQueryRequest)
+Server -> Server : Match live peers with provided public keys
+Server --> Presence : Returns List<PeerPresence> (online subset only)
+Presence --> VM : Returns live peers
+VM -> VM : Merge stored friends with online presence
+VM --> Actor : Updates ViewState (Displays online/offline friends)
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+autonumber
+actor "User" as Actor
+box "UI Layer" #LightBlue
+    participant "MVIViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "DiscoveryService" as Discovery
+end box
+participant "External Server" as Server
+
+Actor -> VM : Opens Contacts/Friends Screen
+VM -> Discovery : listOnlineContacts()
+note over Discovery : Service fetches local friend identifiers\n(List of nick@id)
+Discovery -> Server : POST /users/status (body: List<friendFullId>)
+Server -> Server : Match active connections\nwith provided IDs
+Server --> Discovery : Returns List<UserDTO> (with current IPs/status)
+Discovery -> Discovery : Map to local User domain models
+Discovery --> VM : Returns List<User>
+VM --> Actor : Updates ViewState (Displays online/offline friends)
+@enduml

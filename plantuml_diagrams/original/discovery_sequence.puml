@@ -1,0 +1,20 @@
+@startuml
+autonumber
+actor "User" as Actor
+box "UI Layer" #LightBlue
+    participant "MVIViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "DiscoveryService" as Discovery
+end box
+participant "External Server" as Server
+
+Actor -> VM : Fires Browse Request
+VM -> Discovery : listPublicUsers()
+Discovery -> Server : GET /users/public/online
+Server -> Server : Filter users (isOnline && isPublic)
+Server --> Discovery : Returns List<UserDTO>
+Discovery -> Discovery : Map DTOs to User models
+Discovery --> VM : Returns List<User>
+VM --> Actor : Updates ViewState (Renders user list)
+@enduml

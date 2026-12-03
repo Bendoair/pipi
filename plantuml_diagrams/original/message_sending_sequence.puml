@@ -1,0 +1,57 @@
+@startuml
+autonumber
+actor "User 1 (Alice)" as Alice
+box "UI Layer" #LightBlue
+    participant "MVIViewModel" as VM
+end box
+box "Business Logic Layer (BLL)" #LightGreen
+    participant "DiscoveryService" as Discovery
+    participant "MessagingService" as Messaging
+    participant "EncryptionService" as Crypto
+end box
+participant "External Server" as Server
+actor "User 2 (Bob)" as Bob
+box "Data Layer" #LightPink
+    participant "Repository" as Repo
+end box
+
+== Step 1: User Discovery & Verification ==
+Alice -> VM : Triggers "Connect to User 2"
+VM -> Discovery : getFullUser(id, publicKey)
+Discovery --> VM : Returns verified User2 object
+
+== Step 2: Server-Facilitated Handshake ==
+VM -> Messaging : tryConnection(fullId = "bob@id")
+Messaging -> Server : Request connection handshake with "bob@id"
+Server -> Bob : Verify/Authorize incoming connection request
+Bob --> Server : Acknowledge and approve connection
+Server --> Messaging : Returns Bob's Current IP Address
+
+== Step 3: Establish Direct P2P Connection ==
+VM -> Messaging : establishConnection(ip = "Bob's IP")
+Messaging <-> Bob : Open direct socket communication channel (Connection Established)
+Messaging --> VM : Connection Success Status
+
+== Subsequence: Direct Message Loop (Repeats as needed) ==
+group Message Sending Subsequence
+    Alice -> VM : Types text and clicks "Send"
+    VM -> Crypto : encrypt(plainText, Bob's PublicKey)
+    Crypto --> VM : Returns encrypted String (Ciphertext)
+    
+    VM -> Messaging : sendMessage(encryptedString)
+    Messaging -> Bob : Transmits ciphertext directly over P2P link
+    
+    Bob -> Crypto : decrypt(encryptedString, Bob's PrivateKey)
+    note over Bob : Bob reads the message\nand acknowledges receipt
+end group
+
+== Step 4: Connection Dissolution & Data Persistence ==
+Alice -> VM : Closes chat or disconnects
+VM -> Messaging : Terminate connection channel
+Messaging -> Bob : Teardown connection close-handshake
+Messaging --> VM : Connection Dissolved
+
+' Note: Saving after encryption as specified
+VM -> Repo : saveMessage(Encrypted Message Data)
+note over Repo : Repository delegates to DAO\nto persist the data securely
+@enduml
